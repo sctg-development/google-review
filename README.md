@@ -192,7 +192,8 @@ npm test        # build + unit tests
 ```
 
 Releases are published by the manual **Publish** GitHub Actions workflow (needs the `NPM_TOKEN`
-repository secret). Contributions that make the tool easier to misuse (stealth, bulk mode,
+repository secret). The npm provenance attestation is only generated there (`--provenance`);
+a local `npm publish` works but is published without provenance. Contributions that make the tool easier to misuse (stealth, bulk mode,
 CAPTCHA bypass, multi-listing crawling) will not be accepted.
 
 ## License

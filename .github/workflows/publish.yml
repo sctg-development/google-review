@@ -59,7 +59,9 @@ jobs:
 
       # Writes the version into package.json for this run only: nothing is committed back,
       # the date version lives in the git tag and on npm.
-      - run: npm version "${{ steps.version.outputs.version }}" --no-git-tag-version
+      # --allow-same-version: the committed package.json may already hold today's version,
+      # and npm version would otherwise fail with "Version not changed".
+      - run: npm version "${{ steps.version.outputs.version }}" --no-git-tag-version --allow-same-version
 
       # --tag latest is explicit because npm demands a tag for pre-release versions (-N)
       - run: npm publish --access public --provenance --tag latest
