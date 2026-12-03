@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.tgz
+# harvested data contains personal data, never commit it
+google-reviews-data/
+.DS_Store

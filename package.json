@@ -1,0 +1,43 @@
+{
+  "name": "@sctg/google-review",
+  "version": "2026.12.3",
+  "description": "Interactive, owner-only helper to archive the Google reviews (text, dates, avatars, photos as WebP) of a business listing YOU manage.",
+  "keywords": ["google", "reviews", "google-maps", "playwright", "archive", "webp"],
+  "license": "MIT",
+  "author": "SCTG Development - Ronan Le Meillat",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sctg-development/google-review.git"
+  },
+  "bugs": { "url": "https://github.com/sctg-development/google-review/issues" },
+  "homepage": "https://github.com/sctg-development/google-review#readme",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+  },
+  "bin": { "google-review": "./dist/cli.js" },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "!dist/**/*.test.*",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": { "node": ">=20" },
+  "publishConfig": { "access": "public", "provenance": true },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/*.test.js",
+    "prepublishOnly": "npm test"
+  },
+  "dependencies": {
+    "playwright-core": "^1.65.2",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.2"
+  }
+}

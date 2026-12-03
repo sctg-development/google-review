@@ -1,0 +1,72 @@
+# Manual release: computes a date-based version, tests, publishes to npm with provenance
+# and creates the matching GitHub release.
+#
+# Version scheme (CalVer, valid semver): YYYY.M.D  from the UTC date of the run.
+#   - semver forbids leading zeros, so 3 December 2026 is 2026.12.3, never 2026.12.03;
+#   - npm refuses to publish the same version twice: for a second release the same day,
+#     run the workflow again with `revision` = 1, 2, ... which gives 2026.12.3-1, 2026.12.3-2.
+#
+# Required repository secret: NPM_TOKEN (npm automation token allowed to publish @sctg/*).
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: "Same-day revision (leave empty for the first release of the day)"
+        required: false
+        type: string
+
+permissions:
+  contents: write # create the tag and the GitHub release
+  id-token: write # npm provenance attestation
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Create an "npm" environment in the repository settings to require a manual approval
+    environment: npm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          registry-url: https://registry.npmjs.org
+
+      - name: Compute the date-based version
+        id: version
+        env:
+          REVISION: ${{ inputs.revision }}
+        run: |
+          # date +%-m / %-d print the month and day WITHOUT leading zero (GNU date)
+          VERSION="$(date -u +%Y).$(date -u +%-m).$(date -u +%-d)"
+          if [ -n "$REVISION" ]; then
+            [[ "$REVISION" =~ ^[0-9]+$ ]] || { echo "revision must be a number"; exit 1; }
+            VERSION="$VERSION-$REVISION"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Releasing $VERSION"
+
+      - name: Stop if this version already exists on npm
+        run: |
+          if npm view "@sctg/google-review@${{ steps.version.outputs.version }}" version >/dev/null 2>&1; then
+            echo "Version ${{ steps.version.outputs.version }} is already published: re-run with a revision number."
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm test
+
+      # Writes the version into package.json for this run only: nothing is committed back,
+      # the date version lives in the git tag and on npm.
+      - run: npm version "${{ steps.version.outputs.version }}" --no-git-tag-version
+
+      # --tag latest is explicit because npm demands a tag for pre-release versions (-N)
+      - run: npm publish --access public --provenance --tag latest
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Tag and create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ steps.version.outputs.version }}" --target "$GITHUB_SHA" --generate-notes
